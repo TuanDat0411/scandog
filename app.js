@@ -2,13 +2,24 @@
 const $ = id => document.getElementById(id);
 const video=$("video"), overlay=$("overlay"), ctx=overlay.getContext("2d");
 const cloud=$("cloud"), paint=cloud.getContext("2d");
-const modelBase="https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+const modelBase="./models";
 let reference=null, ready=false, active=false, generation=0, stream=null, movieUrl=null;
 let mirrored=false, opening=false, points=[], yaw=.35, pitch=.18, drag=null;
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+let cpuFallback=false;
 function status(s){$("status").textContent=s}
-const options=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5});
+const options=()=>new faceapi.TinyFaceDetectorOptions({inputSize:mobile?320:416,scoreThreshold:.5});
 async function describe(source){
-  return await faceapi.detectAllFaces(source,options()).withFaceLandmarks().withFaceDescriptors();
+  const run=()=>faceapi.detectAllFaces(source,options()).withFaceLandmarks().withFaceDescriptors();
+  try{return await run()}
+  catch(error){
+    if(!mobile||cpuFallback||faceapi.tf.getBackend()==="cpu")throw error;
+    cpuFallback=true;
+    await faceapi.tf.setBackend("cpu");await faceapi.tf.ready();
+    status("Đang dùng chế độ tương thích điện thoại.");
+    return await run();
+  }
 }
 function isMe(descriptor){
   return reference && faceapi.euclideanDistance(reference,descriptor)<.5;
@@ -18,25 +29,6 @@ function updateMirror(){
   $("viewport").classList.toggle("mirrored",mirrored);
 }
 $("mirror").onchange=updateMirror;
-function glasses(landmarks){
-  if(!$("glasses").checked)return;
-  const center=eye=>eye.reduce((p,q)=>({x:p.x+q.x/eye.length,y:p.y+q.y/eye.length}),{x:0,y:0});
-  const eyes=[center(landmarks.getLeftEye()),center(landmarks.getRightEye())].sort((a,b)=>a.x-b.x);
-  const [a,b]=eyes,d=Math.hypot(b.x-a.x,b.y-a.y);
-  if(d<5)return;
-  ctx.save();ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-  ctx.strokeStyle="#1d2634";ctx.lineWidth=Math.max(2,d*.065);ctx.fillStyle="rgba(37,83,121,.24)";
-  const w=d*.82,h=d*.52;
-  for(const x of [-d/2,d/2]){
-    ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(x-w/2,-h/2,w,h,Math.min(w,h)*.22);
-    else ctx.rect(x-w/2,-h/2,w,h);
-    ctx.fill();ctx.stroke();
-  }
-  ctx.beginPath();ctx.moveTo(-d*.09,0);ctx.quadraticCurveTo(0,-h*.2,d*.09,0);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-d/2-w/2,0);ctx.lineTo(-d*.99,-h*.15);
-  ctx.moveTo(d/2+w/2,0);ctx.lineTo(d*.99,-h*.15);ctx.stroke();ctx.restore();
-}
 function makePoints(box){
   const c=document.createElement("canvas");c.width=c.height=40;
   const g=c.getContext("2d",{willReadFrequently:true});
@@ -101,7 +93,7 @@ async function scan(id){
         if(match)me++;else other++;
         ctx.save();if(mirrored){ctx.translate(vw,0);ctx.scale(-1,1)}
         ctx.strokeStyle=match?"#42dfc4":"#ffae62";ctx.lineWidth=4;ctx.strokeRect(box.x,box.y,box.width,box.height);
-        glasses(face.landmarks);ctx.restore();
+        ctx.restore();
         const x=mirrored?vw-box.x-box.width:box.x,size=Math.max(18,vw/35),y=Math.max(0,box.y-size-8);
         ctx.font="bold "+size+"px system-ui";ctx.fillStyle="#101827";ctx.fillRect(x,y,ctx.measureText(label).width+12,size+8);
         ctx.fillStyle="white";ctx.fillText(label,x+6,y+size);
@@ -117,8 +109,10 @@ async function openCamera(){
   stop();opening=true;$("start").disabled=true;$("facing").disabled=true;
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw Error("Camera cần HTTPS hoặc localhost.");
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:$("facing").value}},audio:false});
-    updateMirror();video.srcObject=stream;await video.play();begin();
+    stream=await navigator.mediaDevices.getUserMedia({video:{
+      facingMode:{ideal:$("facing").value},width:{ideal:640},height:{ideal:480}
+    },audio:false});
+    updateMirror();video.muted=true;video.playsInline=true;video.srcObject=stream;await video.play();begin();
   }catch(e){stop();status("Không mở được camera: "+e.message)}
   finally{opening=false;$("start").disabled=!ready;$("facing").disabled=false}
 }
@@ -132,20 +126,30 @@ $("movie").onchange=async e=>{
   finally{e.target.value=""}
 };
 $("stop").onclick=()=>{stop();status("Đã dừng quét.")};
+$("retry").onclick=()=>location.reload();
+function withTimeout(promise, milliseconds, message){
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),milliseconds)})
+  ]).finally(()=>clearTimeout(timer));
+}
 (async()=>{
   try{
     if(typeof faceapi==="undefined")throw Error("Không tải được thư viện.");
-    await Promise.all([
+    status("Đang tải mô hình từ website…");
+    await withTimeout(Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(modelBase),
       faceapi.nets.faceLandmark68Net.loadFromUri(modelBase),
       faceapi.nets.faceRecognitionNet.loadFromUri(modelBase)
-    ]);
-    const img=await faceapi.fetchImage("./reference.webp");
+    ]),90000,"Tải mô hình quá thời gian. Kiểm tra thư mục models.");
+    status("Đang đọc ảnh mẫu…");
+    const img=await withTimeout(faceapi.fetchImage("./reference.webp"),45000,"Tải ảnh quá thời gian.");
     const faces=await describe(img);
     if(faces.length!==1)throw Error("reference.webp phải có đúng một khuôn mặt rõ.");
     reference=faces[0].descriptor;ready=true;
-    $("count").textContent="Đã tải ảnh mẫu";
+
     for(const id of ["start","movie"])$(id).disabled=false;
-    status("Đã tải ảnh mẫu. Sẵn sàng quét.");
-  }catch(e){$("count").textContent="Chưa sẵn sàng";status("Kiểm tra reference.webp và kết nối Internet. "+e.message)}
+    status("Sẵn sàng quét.");
+  }catch(e){$("retry").hidden=false;status("Không khởi động được. Kiểm tra models, vendor và reference.webp. "+e.message)}
 })();

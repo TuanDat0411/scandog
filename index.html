@@ -7,29 +7,25 @@
   <title>PawScan Studio · Chế độ cá nhân</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script defer src="./vendor/face-api.min.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#home"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="7" cy="12" rx="3" ry="4"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="20" cy="7" rx="3" ry="4"/><ellipse cx="26" cy="12" rx="3" ry="4"/><path d="M7 24c0-4 5-9 9-9s10 5 10 9-4 5-7 3c-2-1-4-1-6 0-4 2-6 0-6-3Z"/></svg></span><span>PawScan <b>Studio</b></span></a>
-  <nav><a href="#scanner">Trình quét</a><a href="#profile">Hồ sơ của tôi</a></nav>
+  <nav><a href="#scanner">Trình quét</a></nav>
   <span class="local-pill"><span class="dot"></span> Xử lý tại thiết bị</span>
 </header>
 <main id="home">
   <div class="intro"><div class="eyebrow"><span class="spark">✦</span> PERSONAL VISION</div>
     <h1>Chỉ mình tôi là người<span>.</span></h1>
-    <p>Hệ thống dùng ảnh mẫu cố định để gắn nhãn “Con Người” cho mặt khớp và “Con Chó” cho mặt khác.</p>
+    <p>Quét khuôn mặt qua camera hoặc video với nhãn “Con Người” và “Con Chó”.</p>
   </div>
-  <section class="panel registry" id="profile">
-    <div class="panel-head"><div><div class="kicker">01 / PROFILE</div><h2>Ảnh mẫu cố định</h2></div><span class="tag" id="count">Đang tải</span></div>
-    <p class="hint">Website tự đọc <code>reference.webp</code> từ thư mục gốc. Chủ website đặt ảnh mẫu tại đó trước khi triển khai.</p>
-  </section>
-  <div class="workspace" style="margin-top:18px">
+  <div class="workspace">
     <section class="panel scanner" id="scanner">
-      <div class="panel-head"><div><div class="kicker">02 / SCANNER</div><h2>Quét khuôn mặt</h2></div><span class="badge" id="cameraBadge"><i></i> Đang tắt</span></div>
+      <div class="panel-head"><div><div class="kicker">01 / SCANNER</div><h2>Quét khuôn mặt</h2></div><span class="badge" id="cameraBadge"><i></i> Đang tắt</span></div>
       <div class="viewport" id="viewport">
-        <video id="video" playsinline muted></video><canvas id="overlay"></canvas>
+        <video id="video" autoplay playsinline webkit-playsinline muted></video><canvas id="overlay"></canvas>
         <div class="empty" id="empty">
           <svg class="radar" viewBox="0 0 260 190" fill="none" aria-hidden="true">
             <g stroke="#2dd4bf" stroke-opacity=".3"><circle cx="130" cy="95" r="78"/><circle cx="130" cy="95" r="61"/><circle cx="130" cy="95" r="44"/><path d="M35 95h190M130 8v174" stroke-dasharray="3 5"/></g>
@@ -45,13 +41,13 @@
       <div class="camera-options">
         <label>Camera <select id="facing"><option value="user">Camera trước</option><option value="environment">Camera sau</option></select></label>
         <label><input type="checkbox" id="mirror" checked> Soi gương camera trước</label>
-        <label><input type="checkbox" id="glasses" checked> Kính ảo</label>
       </div>
-        <div class="notice" id="status" role="status">Đang tải mô hình và ảnh mẫu…</div>
+        <div class="notice" id="status" role="status">Đang khởi động…</div>
+      <button class="outline" id="retry" hidden>Thử tải lại</button>
       <div class="result"><span class="kicker">KẾT QUẢ</span><strong id="result">Chưa quét</strong></div>
     </section>
     <section class="panel depth">
-      <div class="panel-head"><div><div class="kicker">03 / DEPTH</div><h2>Điểm ảnh mô phỏng</h2></div><span class="tag">3D LAB</span></div>
+      <div class="panel-head"><div><div class="kicker">02 / DEPTH</div><h2>Điểm ảnh mô phỏng</h2></div><span class="tag">3D LAB</span></div>
       <div class="cloud-wrap"><canvas id="cloud" aria-label="Mô phỏng điểm ảnh có thể xoay"></canvas></div>
       <div class="depth-foot"><span>↔ Kéo để xoay</span><button class="text-btn" id="reset">Đặt lại</button></div>
       <p class="hint">Hình mô phỏng từ ảnh 2D, không đo chiều sâu thực.</p>
