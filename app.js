@@ -8,6 +8,35 @@ let mirrored=false, opening=false, points=[], yaw=.35, pitch=.18, drag=null;
 const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 let cpuFallback=false;
+const viewport=$("viewport");
+function fitFrame(){
+  const vw=video.videoWidth,vh=video.videoHeight;
+  if(!vw||!vh||!active){
+    viewport.classList.remove("has-source");
+    viewport.style.removeProperty("--source-ratio");
+    viewport.style.removeProperty("--frame-max-width");
+    return;
+  }
+  const ratio=vw/vh;
+  const visibleHeight=window.visualViewport?.height||window.innerHeight;
+  viewport.style.setProperty("--source-ratio",String(ratio));
+  viewport.style.setProperty("--frame-max-width",Math.round(visibleHeight*.68*ratio+2)+"px");
+  viewport.classList.add("has-source");
+  const w=video.clientWidth,h=video.clientHeight;
+  const scale=Math.min(w/vw,h/vh);
+  if(!scale)return;
+  if(overlay.width!==vw||overlay.height!==vh){overlay.width=vw;overlay.height=vh}
+  overlay.style.width=vw*scale+"px";
+  overlay.style.height=vh*scale+"px";
+  overlay.style.left=(video.offsetLeft+(w-vw*scale)/2)+"px";
+  overlay.style.top=(video.offsetTop+(h-vh*scale)/2)+"px";
+}
+video.addEventListener("loadedmetadata",fitFrame);
+video.addEventListener("resize",fitFrame);
+window.addEventListener("resize",fitFrame);
+window.addEventListener("orientationchange",()=>requestAnimationFrame(fitFrame));
+window.visualViewport?.addEventListener("resize",fitFrame);
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(fitFrame).observe(viewport);
 function status(s){$("status").textContent=s}
 const options=()=>new faceapi.TinyFaceDetectorOptions({inputSize:mobile?320:416,scoreThreshold:.5});
 async function describe(source){
@@ -65,6 +94,7 @@ $("reset").onclick=()=>{yaw=.35;pitch=.18};
 requestAnimationFrame(drawCloud);
 function stop(){
   active=false;generation++;points=[];
+  fitFrame();
   stream?.getTracks().forEach(t=>t.stop());stream=null;
   video.pause();video.srcObject=null;video.removeAttribute("src");video.load();video.controls=false;
   if(movieUrl)URL.revokeObjectURL(movieUrl);movieUrl=null;updateMirror();
@@ -74,6 +104,7 @@ function stop(){
 }
 function begin(){
   active=true;const id=++generation;$("empty").hidden=true;$("stop").disabled=false;
+  fitFrame();
   $("cameraBadge").classList.add("on");$("cameraBadge").replaceChildren(document.createElement("i"),document.createTextNode(" Đang quét"));
   status("Đang quét khuôn mặt.");scan(id);
 }
@@ -83,10 +114,8 @@ async function scan(id){
     if(video.readyState>=2&&video.videoWidth){
       const faces=await describe(video);
       if(!active||id!==generation)return;
-      const vw=video.videoWidth,vh=video.videoHeight,rect=$("viewport").getBoundingClientRect();
-      const scale=Math.min(rect.width/vw,rect.height/vh);
-      overlay.width=vw;overlay.height=vh;overlay.style.width=vw*scale+"px";overlay.style.height=vh*scale+"px";
-      overlay.style.left=(rect.width-vw*scale)/2+"px";overlay.style.top=(rect.height-vh*scale)/2+"px";
+      const vw=video.videoWidth,vh=video.videoHeight;
+      fitFrame();
       ctx.clearRect(0,0,vw,vh);let me=0,other=0;
       for(const face of faces){
         const box=face.detection.box,match=isMe(face.descriptor),label=match?"Con Người":"Con Chó";

@@ -13,3 +13,13 @@ main{max-width:1360px;margin:auto;padding:42px max(5vw,24px) 24px}.intro{margin-
 .camera-options input{accent-color:var(--accent)}
 .viewport.mirrored video{transform:scaleX(-1)}
 
+
+/* Match the mobile preview to the camera or video aspect ratio. */
+@media (max-width:800px), (pointer:coarse) {
+  .viewport.has-source {
+    width:100%;
+    max-width:var(--frame-max-width,100%);
+    aspect-ratio:var(--source-ratio,4/3);
+    margin-inline:auto;
+  }
+}
