@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="PawScan Studio — nhận diện người và chó bằng camera ngay trong trình duyệt.">
+  <title>PawScan Studio</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="PawScan Studio, trang chủ">
+      <span class="brand-icon"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="7" cy="12" rx="3" ry="4" transform="rotate(-22 7 12)"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="20" cy="7" rx="3" ry="4"/><ellipse cx="26" cy="12" rx="3" ry="4" transform="rotate(22 26 12)"/><path d="M7 24c0-4 5-9 9-9s10 5 10 9-4 5-7 3c-2-1-4-1-6 0-4 2-6 0-6-3Z"/></svg></span>
+      <span>PawScan <b>Studio</b></span>
+    </a>
+    <nav aria-label="Điều hướng"><a href="#scanner">Trình quét</a><a href="#registry">Hồ sơ chó</a></nav>
+    <span class="local-pill"><span class="dot"></span> Xử lý tại thiết bị</span>
+  </header>
+  <main id="home">
+    <div class="intro">
+      <div class="eyebrow"><span class="spark">✦</span> VISION WORKSPACE</div>
+      <h1>Không gian quét thông minh<span>.</span></h1>
+      <p>Phân biệt người và chó qua camera, đối chiếu hồ sơ chó và xem bản đồ điểm ảnh mô phỏng 3D.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel scanner" id="scanner">
+        <div class="panel-head"><div><div class="kicker">01 / CAMERA</div><h2>Trình quét trực tiếp</h2></div><span class="badge" id="cameraBadge"><i></i> Đang tắt</span></div>
+        <div class="viewport" id="viewport">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+          <div class="empty" id="empty">
+            <svg class="radar" viewBox="0 0 260 190" fill="none" aria-hidden="true">
+              <defs><radialGradient id="glow"><stop stop-color="#2dd4bf" stop-opacity=".19"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient></defs>
+              <ellipse cx="130" cy="95" rx="112" ry="90" fill="url(#glow)"/>
+              <g stroke="#2dd4bf" stroke-opacity=".24"><circle cx="130" cy="95" r="78"/><circle cx="130" cy="95" r="61"/><circle cx="130" cy="95" r="44"/><path d="M35 95h190M130 8v174" stroke-dasharray="3 5"/></g>
+              <g stroke="#5eead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M89 62V48h15m52 0h15v14m0 66v14h-15m-52 0H89v-14" opacity=".8"/>
+                <path d="M110 77 100 66q-9 16 5 32m45-21 10-11q9 16-5 32M105 92q0-23 25-23t25 23q0 29-25 35-25-6-25-35Z"/>
+                <path d="M122 105q8-6 16 0l-8 7-8-7Zm8 7v7m-10-2q10 8 20 0"/>
+              </g><g fill="#5eead4"><circle cx="118" cy="91" r="2.5"/><circle cx="142" cy="91" r="2.5"/><circle cx="58" cy="66" r="2"/><circle cx="203" cy="113" r="2"/></g>
+            </svg>
+            <strong>Camera đang chờ</strong><span>Bật camera để bắt đầu nhận diện</span>
+          </div>
+          <div class="view-label">● &nbsp; LIVE VIEW</div>
+        </div>
+        <div class="actions"><button id="start" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg> Bật camera</button><button class="outline" id="stop" disabled>Tắt camera</button></div>
+        <div class="notice" id="status" role="status">Đang tải mô hình AI…</div>
+        <div class="result"><span class="kicker">KẾT QUẢ</span><strong id="result">Chưa có kết quả</strong></div>
+      </section>
+      <section class="panel depth">
+        <div class="panel-head"><div><div class="kicker">02 / DEPTH</div><h2>Bản đồ điểm ảnh</h2></div><span class="tag">3D LAB</span></div>
+        <div class="cloud-wrap"><canvas id="cloud" aria-label="Mô phỏng điểm ảnh 3D có thể xoay"></canvas></div>
+        <div class="depth-foot"><span>↔ Kéo để xoay</span><button class="text-btn" id="reset">Đặt lại</button></div>
+        <p class="hint">Độ sâu được mô phỏng từ độ sáng ảnh 2D. Đây chưa phải bản quét 3D bằng cảm biến.</p>
+      </section>
+    </div>
+    <section class="panel registry" id="registry">
+      <div class="panel-head"><div><div class="kicker">03 / DOG REGISTRY</div><h2>Hồ sơ chó</h2></div><span class="tag" id="count">0 hồ sơ</span></div>
+      <p class="hint">Đặt tên và thêm ảnh rõ chó để hệ thống thử đối chiếu khi quét.</p>
+      <div class="form-row"><label class="name-field">Tên chó<input id="name" maxlength="60" placeholder="Ví dụ: Mực" autocomplete="off"></label>
+        <label class="upload" id="uploadLabel">Chọn ảnh chó<input id="photo" type="file" accept="image/*" disabled></label>
+        <button id="capture" class="outline" disabled>Lấy từ camera</button>
+      </div>
+      <ul id="dogs" class="dogs"></ul>
+      <div id="noDogs" class="no-dogs">Chưa có hồ sơ. Thêm ảnh đầu tiên để bắt đầu.</div>
+    </section>
+    <footer><span>PawScan Studio</span><span>TensorFlow.js · Xử lý trong trình duyệt</span></footer>
+  </main>
+</body>
+</html>
