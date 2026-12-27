@@ -1,29 +1,29 @@
-# PawScan Studio — Chế độ cá nhân
+# PawScan Studio — Camera và kính ảo
 
-Website thử nghiệm đối chiếu khuôn mặt trong camera hoặc video trên máy.
+## Đặt ảnh mẫu
 
-## Cách dùng
+Đặt ảnh mặt bạn tên `reference.webp` cạnh `index.html`. Ảnh cần có đúng một khuôn mặt rõ, nhìn gần thẳng và đủ sáng. Dùng ảnh WebP thực sự. Website tự đọc ảnh này khi mở trang, không có bước chọn ảnh trên giao diện.
 
-1. Chờ mô hình tải xong, chọn **Chọn ảnh của tôi** và chọn ảnh chỉ có mặt bạn.
-2. Có thể thêm vài ảnh ở góc và ánh sáng khác nhau. **Lấy từ camera** cũng lưu được một mẫu khi chỉ phát hiện một mặt.
-3. Bật camera hoặc chọn video. Khuôn mặt khớp mẫu hiện **Con Người**, khuôn mặt không khớp hiện **Con Chó**.
-4. **Xóa hồ sơ** xóa các mẫu khỏi trình duyệt hiện tại.
+**Lưu ý:** Nếu repository công khai, mọi người có thể tải ảnh mẫu. Chỉ đưa ảnh của bạn lên khi bạn chấp nhận điều đó.
 
-Nhãn “Con Chó” là quy ước cho khuôn mặt không khớp, kể cả khi đó là người. Mô hình phát hiện mặt người và có thể bỏ sót mặt hoặc nhận nhầm. Website chưa phát hiện mặt chó chuyên biệt. Hình 3D chỉ mô phỏng từ ảnh 2D.
+## Sử dụng
 
-Mẫu đặc trưng khuôn mặt lưu trong localStorage trên thiết bị. Ảnh và video không được gửi lên máy chủ của ứng dụng. Trình duyệt tải thư viện và mô hình qua jsDelivr nên cần Internet. Chỉ đăng ký khuôn mặt của bạn.
+- Bật camera và chọn camera trước hoặc sau. Trình duyệt chọn camera phù hợp với tùy chọn thiết bị; máy chỉ có một camera có thể dùng cùng một thiết bị cho cả hai lựa chọn.
+- Bật/tắt **Soi gương camera trước** để xem hình quen thuộc như gương. Video từ file giữ nguyên chiều.
+- Bật/tắt **Kính ảo** để vẽ kính theo vị trí mắt.
+- Chọn video để quét file trên máy. Camera cần HTTPS hoặc localhost.
+- Mặt khớp ảnh mẫu hiện **Con Người**. Mặt không khớp hiện **Con Chó** theo quy ước. Mô hình có thể nhận nhầm và bỏ sót mặt.
 
 ## GitHub Pages
 
-Tải các tệp bên trong thư mục này lên thư mục gốc repository, thay thế các tệp cùng tên. Trong **Settings → Pages**, chọn **Deploy from a branch**, nhánh **main** và **/(root)**, rồi lưu.
+Đưa các tệp trong thư mục này và `reference.webp` lên thư mục gốc repository. Trong Settings → Pages, chọn Deploy from a branch, main, /(root). Mô hình và thư viện tải từ jsDelivr, vì vậy cần Internet.
 
-Camera yêu cầu HTTPS hoặc localhost. Để chạy tại máy, mở terminal trong thư mục này và chạy `python -m http.server 8000`, sau đó mở http://localhost:8000 .
+Ảnh và video được xử lý trong trình duyệt. Hình 3D là mô phỏng từ ảnh 2D. Không dùng kết quả để xác thực danh tính.
 
-## Tệp
+## Chạy tại máy
 
-- `index.html` — giao diện
-- `styles.css` — kiểu hiển thị
-- `app.js` — camera, video và đối chiếu khuôn mặt
-- `favicon.svg`, `.nojekyll` — biểu tượng và cấu hình Pages
+```sh
+python -m http.server 8000
+```
 
-Ngưỡng khoảng cách đối chiếu là `threshold = 0.5` trong `app.js`. Kết quả có thể sai, không dùng để xác thực danh tính.
+Mở http://localhost:8000 .
